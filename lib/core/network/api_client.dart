@@ -149,6 +149,38 @@ class ApiClient {
     );
   }
 
+  Future<dynamic> patch(
+    String path, {
+    dynamic body,
+    bool requiresAuth = true,
+    Map<String, String>? headers,
+    bool isRetry = false,
+  }) async {
+    return _sendRequest(
+      () async {
+        final requestHeaders = await _buildHeaders(
+          requiresAuth: requiresAuth,
+          extraHeaders: headers,
+        );
+        final uri = _parseUri(path);
+        final jsonBody = body != null ? jsonEncode(body) : null;
+        return await _client
+            .patch(uri, headers: requestHeaders, body: jsonBody)
+            .timeout(ApiConfig.timeout);
+      },
+      requiresAuth: requiresAuth,
+      retryFn: isRetry
+          ? null
+          : () => patch(
+                path,
+                body: body,
+                requiresAuth: requiresAuth,
+                headers: headers,
+                isRetry: true,
+              ),
+    );
+  }
+
   Future<dynamic> delete(
     String path, {
     dynamic body,
@@ -196,7 +228,7 @@ class ApiClient {
           return await retryFn();
         } else {
           throw ApiException(
-            message: 'Session expired. Please sign in again.',
+            message: 'Please sign in to continue.',
             statusCode: 401,
           );
         }
