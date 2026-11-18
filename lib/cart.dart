@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 import 'models/cart.dart' as model;
 import 'service/cart_api.dart';
+import 'service/payment_api.dart';
+import 'payment_status_screen.dart';
+import 'payment_phone_validator.dart';
+import 'core/storage/secure_storage_service.dart';
+import 'core/network/api_exceptions.dart';
 
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -11,6 +16,8 @@ class CartScreen extends StatefulWidget {
 
 class _CartScreenState extends State<CartScreen> {
   final CartService cartService = CartService();
+  final PaymentApi paymentApi = PaymentApi();
+  final SecureStorageService secureStorage = SecureStorageService();
   model.Cart? userCart;
   bool isLoading = true;
   String? errorMessage;
@@ -18,11 +25,15 @@ class _CartScreenState extends State<CartScreen> {
   String selectedDelivery = "shop";
   String? selectedPayment;
   final TextEditingController paymentController = TextEditingController();
+  bool isSubmitting = false;
 
   @override
   void initState() {
     super.initState();
     loadCart();
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _resumePendingPayment(),
+    );
   }
 
   @override
@@ -59,9 +70,9 @@ class _CartScreenState extends State<CartScreen> {
       await loadCart();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not update cart: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Could not update cart: $e')));
     }
   }
 
@@ -71,18 +82,17 @@ class _CartScreenState extends State<CartScreen> {
       await loadCart();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not remove item: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Could not remove item: $e')));
     }
   }
+
   @override
   Widget build(BuildContext context) {
     if (isLoading) {
       return const Center(
-        child: CircularProgressIndicator(
-          color: Color(0xFF10B981),
-        ),
+        child: CircularProgressIndicator(color: Color(0xFF10B981)),
       );
     }
 
@@ -165,7 +175,7 @@ class _CartScreenState extends State<CartScreen> {
       subtotal += item.product.price * item.quantity;
     }
 
-    double delivery = selectedDelivery == "shop" ? 0 : 2100;
+    double delivery = selectedDelivery == "shop" ? 0 : 2000;
     double total = subtotal + delivery;
 
     return SingleChildScrollView(
@@ -180,10 +190,7 @@ class _CartScreenState extends State<CartScreen> {
               children: [
                 const Text(
                   "My Cart",
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
                 ),
                 IconButton(
                   onPressed: loadCart,
@@ -200,10 +207,7 @@ class _CartScreenState extends State<CartScreen> {
               width: double.infinity,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: const Color(0xFFE2E8F0),
-                  width: 1.5,
-                ),
+                border: Border.all(color: const Color(0xFFE2E8F0), width: 1.5),
                 color: Colors.white,
               ),
               child: Column(
@@ -241,11 +245,13 @@ class _CartScreenState extends State<CartScreen> {
                                       fit: BoxFit.cover,
                                       errorBuilder: (context, error, stack) =>
                                           Container(
-                                        height: 70,
-                                        width: 70,
-                                        color: Colors.grey.shade200,
-                                        child: const Icon(Icons.shopping_bag),
-                                      ),
+                                            height: 70,
+                                            width: 70,
+                                            color: Colors.grey.shade200,
+                                            child: const Icon(
+                                              Icons.shopping_bag,
+                                            ),
+                                          ),
                                     )
                                   : Image.asset(
                                       item.product.image,
@@ -254,11 +260,13 @@ class _CartScreenState extends State<CartScreen> {
                                       fit: BoxFit.cover,
                                       errorBuilder: (context, error, stack) =>
                                           Container(
-                                        height: 70,
-                                        width: 70,
-                                        color: Colors.grey.shade200,
-                                        child: const Icon(Icons.shopping_bag),
-                                      ),
+                                            height: 70,
+                                            width: 70,
+                                            color: Colors.grey.shade200,
+                                            child: const Icon(
+                                              Icons.shopping_bag,
+                                            ),
+                                          ),
                                     ),
                             ),
                             const SizedBox(width: 12),
@@ -277,10 +285,15 @@ class _CartScreenState extends State<CartScreen> {
                                   const SizedBox(height: 8),
                                   Row(
                                     children: [
-                                      _qtyButton(icon: Icons.remove, onTap: () => _changeQuantity(item.id, -1)),
+                                      _qtyButton(
+                                        icon: Icons.remove,
+                                        onTap: () =>
+                                            _changeQuantity(item.id, -1),
+                                      ),
                                       Padding(
                                         padding: const EdgeInsets.symmetric(
-                                            horizontal: 10),
+                                          horizontal: 10,
+                                        ),
                                         child: Text(
                                           "${item.quantity}",
                                           style: const TextStyle(
@@ -288,7 +301,11 @@ class _CartScreenState extends State<CartScreen> {
                                           ),
                                         ),
                                       ),
-                                      _qtyButton(icon: Icons.add, onTap: () => _changeQuantity(item.id, 1)),
+                                      _qtyButton(
+                                        icon: Icons.add,
+                                        onTap: () =>
+                                            _changeQuantity(item.id, 1),
+                                      ),
                                       const Spacer(),
                                       IconButton(
                                         onPressed: () => _removeItem(item.id),
@@ -346,25 +363,19 @@ class _CartScreenState extends State<CartScreen> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: const Color(0xFFE2E8F0),
-                  width: 1.5,
-                ),
+                border: Border.all(color: const Color(0xFFE2E8F0), width: 1.5),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
                     "Delivery Mode",
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 15),
                   _deliveryOption(
-                    title: "Take at Shop",
-                    subtitle: "Collect your order from our shop",
+                    title: "Take-at-shop – Limbe Store",
+                    subtitle: "Collect your order from the Limbe Store",
                     value: "shop",
                     price: "FREE",
                     icon: Icons.store,
@@ -374,7 +385,7 @@ class _CartScreenState extends State<CartScreen> {
                     title: "Courier Delivery",
                     subtitle: "Have your order delivered to you",
                     value: "courier",
-                    price: "MK 2,100",
+                    price: "MK 2,000",
                     icon: Icons.delivery_dining,
                   ),
                 ],
@@ -392,35 +403,26 @@ class _CartScreenState extends State<CartScreen> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: const Color(0xFFE2E8F0),
-                  width: 1.5,
-                ),
+                border: Border.all(color: const Color(0xFFE2E8F0), width: 1.5),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
                     "Mode of Payment",
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 15),
                   _paymentOption("Airtel Money", "assets/images/airtel2.jpg"),
                   const SizedBox(height: 10),
                   _paymentOption("TNM Mpamba", "assets/images/tnm.jpg"),
                   const SizedBox(height: 10),
-                  _paymentOption("National Bank", "assets/images/nb.png"),
                   if (selectedPayment != null) ...[
                     const SizedBox(height: 25),
                     const Divider(),
                     const SizedBox(height: 15),
                     Text(
-                      selectedPayment == "National Bank"
-                          ? "Account Details"
-                          : "Phone Number",
+                      "Phone Number",
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
@@ -431,15 +433,11 @@ class _CartScreenState extends State<CartScreen> {
                       controller: paymentController,
                       keyboardType: TextInputType.number,
                       decoration: InputDecoration(
-                        hintText: selectedPayment == "National Bank"
-                            ? "Enter Account Number"
-                            : selectedPayment == "Airtel Money"
-                                ? "Airtel Number (starts with 09...)"
-                                : "TNM Number (starts with 08...)",
+                        hintText: selectedPayment == "Airtel Money"
+                            ? "Airtel Money number"
+                            : "TNM Mpamba number",
                         prefixIcon: Icon(
-                          selectedPayment == "National Bank"
-                              ? Icons.account_balance_wallet_outlined
-                              : Icons.phone_android_outlined,
+                          Icons.phone_android_outlined,
                           color: const Color(0xFF10B981),
                         ),
                         filled: true,
@@ -461,11 +459,111 @@ class _CartScreenState extends State<CartScreen> {
                 ],
               ),
             ),
+            const SizedBox(height: 18),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: isSubmitting ? null : _startPayment,
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF10B981),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                ),
+                child: isSubmitting
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text('Place order and pay'),
+              ),
+            ),
             const SizedBox(height: 30),
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _startPayment() async {
+    final isAirtel = selectedPayment == 'Airtel Money';
+    final isTnm = selectedPayment == 'TNM Mpamba';
+    if (!isAirtel && !isTnm) {
+      _showMessage('Choose Airtel Money or TNM Mpamba.');
+      return;
+    }
+    final normalizedPhone = PaymentPhoneValidator.normalize(
+      paymentController.text,
+      operator: isAirtel ? 'airtel' : 'tnm',
+    );
+    if (normalizedPhone == null) {
+      _showMessage(
+        'Enter a valid Malawi mobile number, for example 0991234567.',
+      );
+      return;
+    }
+
+    setState(() => isSubmitting = true);
+    String? orderId;
+    try {
+      final order = await paymentApi.createOrder(
+        deliveryMethod: selectedDelivery,
+      );
+      orderId = order.id;
+      await secureStorage.savePendingPaymentOrderId(order.id);
+      final payment = await paymentApi.initializePayment(
+        orderId: order.id,
+        operator: isAirtel ? 'airtel' : 'tnm',
+        mobile: normalizedPhone,
+      );
+      if (!mounted) return;
+      await _openPaymentStatus(order.id, paymentId: payment.id);
+      await loadCart();
+    } catch (error) {
+      if (mounted && orderId != null) {
+        try {
+          final payment = await paymentApi.getOrderPaymentStatus(orderId);
+          if (!mounted) return;
+          await _openPaymentStatus(orderId, paymentId: payment.id);
+          await loadCart();
+        } on ApiException catch (statusError) {
+          if (statusError.statusCode == 404) {
+            await secureStorage.clearPendingPaymentOrderId();
+          }
+          if (mounted) _showMessage(error.toString());
+        } catch (_) {
+          if (mounted) _showMessage(error.toString());
+        }
+      } else if (mounted) {
+        _showMessage(error.toString());
+      }
+    } finally {
+      if (mounted) setState(() => isSubmitting = false);
+    }
+  }
+
+  Future<void> _resumePendingPayment() async {
+    final orderId = await secureStorage.getPendingPaymentOrderId();
+    if (!mounted || orderId == null || orderId.isEmpty) return;
+    await _openPaymentStatus(orderId);
+  }
+
+  Future<void> _openPaymentStatus(String orderId, {String? paymentId}) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            PaymentStatusScreen(paymentId: paymentId, orderId: orderId),
+      ),
+    );
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   // =====================================================
@@ -536,10 +634,14 @@ class _CartScreenState extends State<CartScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title,
-                      style: const TextStyle(fontWeight: FontWeight.bold)),
-                  Text(subtitle,
-                      style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                  Text(
+                    title,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
                 ],
               ),
             ),
@@ -556,13 +658,7 @@ class _CartScreenState extends State<CartScreen> {
       onTap: () {
         setState(() {
           selectedPayment = name;
-          if (name == "Airtel Money") {
-            paymentController.text = "09";
-          } else if (name == "TNM Mpamba") {
-            paymentController.text = "08";
-          } else {
-            paymentController.clear();
-          }
+          paymentController.clear();
         });
       },
       borderRadius: BorderRadius.circular(15),
@@ -580,8 +676,12 @@ class _CartScreenState extends State<CartScreen> {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
-              child: Image.asset(assetPath,
-                  height: 40, width: 40, fit: BoxFit.cover),
+              child: Image.asset(
+                assetPath,
+                height: 40,
+                width: 40,
+                fit: BoxFit.cover,
+              ),
             ),
             const SizedBox(width: 15),
             Text(
@@ -593,15 +693,12 @@ class _CartScreenState extends State<CartScreen> {
             ),
             const Spacer(),
             if (isSelected)
-              const Icon(Icons.check_circle,
-                  color: Color(0xFF10B981), size: 20)
+              const Icon(Icons.check_circle, color: Color(0xFF10B981), size: 20)
             else
-              const Icon(Icons.arrow_forward_ios,
-                  size: 14, color: Colors.grey),
+              const Icon(Icons.arrow_forward_ios, size: 14, color: Colors.grey),
           ],
         ),
       ),
     );
   }
 }
-
