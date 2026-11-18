@@ -15,6 +15,19 @@ class SecureStorageService {
   static const String _keyRefreshToken = 'auth_refresh_token';
   static const String _keyRememberedEmail = 'auth_remembered_email';
   static const String _keyUserCache = 'auth_user_cache';
+  static const String _keyPendingPaymentOrderId = 'pending_payment_order_id';
+
+  Future<void> savePendingPaymentOrderId(String orderId) async {
+    await _storage.write(key: _keyPendingPaymentOrderId, value: orderId);
+  }
+
+  Future<String?> getPendingPaymentOrderId() async {
+    return _storage.read(key: _keyPendingPaymentOrderId);
+  }
+
+  Future<void> clearPendingPaymentOrderId() async {
+    await _storage.delete(key: _keyPendingPaymentOrderId);
+  }
 
   // Access Token
   Future<void> saveAccessToken(String token) async {
