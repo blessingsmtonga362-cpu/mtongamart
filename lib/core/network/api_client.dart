@@ -20,7 +20,9 @@ class ApiClient {
     String? baseUrl,
   })  : _client = client ?? http.Client(),
         _storageService = storageService ?? SecureStorageService(),
-        _baseUrl = baseUrl ?? ApiConfig.baseUrl;
+        _baseUrl = (baseUrl ?? ApiConfig.baseUrl).replaceFirst(RegExp(r'/+$'), '');
+
+  String get baseUrl => _baseUrl;
 
   Future<Map<String, String>> _buildHeaders({
     bool requiresAuth = true,
@@ -83,6 +85,28 @@ class ApiClient {
                 isRetry: true,
               ),
     );
+  }
+
+  Future<http.Response> getBytes(
+    String path, {
+    bool requiresAuth = true,
+  }) async {
+    Future<http.Response> send() async {
+      final headers = await _buildHeaders(requiresAuth: requiresAuth);
+      headers.remove('Content-Type');
+      return _client
+          .get(_parseUri(path), headers: headers)
+          .timeout(ApiConfig.timeout);
+    }
+
+    var response = await send();
+    if (response.statusCode == 401 && requiresAuth) {
+      if (await _handleTokenRefresh()) response = await send();
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiException.fromResponse(response);
+    }
+    return response;
   }
 
   Future<dynamic> post(
