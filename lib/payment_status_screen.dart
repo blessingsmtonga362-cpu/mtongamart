@@ -1,10 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'features/authentication/presentation/widgets/mtonga_mart_logo.dart';
 
 import 'core/storage/secure_storage_service.dart';
 import 'core/network/api_exceptions.dart';
 import 'service/payment_api.dart';
+import 'features/receipts/data/models/receipt.dart';
+import 'features/receipts/data/services/receipt_api_service.dart';
+import 'features/receipts/presentation/screens/receipt_details_screen.dart';
 
 class PaymentStatusScreen extends StatefulWidget {
   final String? paymentId;
@@ -19,10 +23,15 @@ class PaymentStatusScreen extends StatefulWidget {
 class _PaymentStatusScreenState extends State<PaymentStatusScreen> {
   final PaymentApi _paymentApi = PaymentApi();
   final SecureStorageService _storage = SecureStorageService();
+  final ReceiptApiService _receiptApi = ReceiptApiService();
   Timer? _pollTimer;
+  Timer? _receiptPollTimer;
   String _status = 'PENDING';
   bool _isChecking = false;
   String? _error;
+  Receipt? _receipt;
+  bool _checkingReceipt = false;
+  bool _openingReceipt = false;
 
   bool get _isTerminal => const {
     'SUCCESSFUL',
@@ -38,11 +47,15 @@ class _PaymentStatusScreenState extends State<PaymentStatusScreen> {
     _pollTimer = Timer.periodic(const Duration(seconds: 10), (_) {
       if (!_isTerminal) _checkStatus();
     });
+    _receiptPollTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (_status == 'SUCCESSFUL' && _receipt == null) _checkReceipt();
+    });
   }
 
   @override
   void dispose() {
     _pollTimer?.cancel();
+    _receiptPollTimer?.cancel();
     super.dispose();
   }
 
@@ -58,6 +71,7 @@ class _PaymentStatusScreenState extends State<PaymentStatusScreen> {
           : await _paymentApi.getPaymentStatus(widget.paymentId!);
       if (!mounted) return;
       setState(() => _status = receipt.status.toUpperCase());
+      if (_status == 'SUCCESSFUL') await _checkReceipt();
       if (_isTerminal) {
         _pollTimer?.cancel();
         await _storage.clearPendingPaymentOrderId();
@@ -75,6 +89,46 @@ class _PaymentStatusScreenState extends State<PaymentStatusScreen> {
     } finally {
       if (mounted) setState(() => _isChecking = false);
     }
+  }
+
+  Future<void> _checkReceipt() async {
+    if (_checkingReceipt) return;
+    setState(() => _checkingReceipt = true);
+    try {
+      final receipts = await _receiptApi.getReceipts();
+      Receipt? matching;
+      for (final receipt in receipts) {
+        if (receipt.orderId == widget.orderId) {
+          matching = receipt;
+          break;
+        }
+      }
+      if (mounted) {
+        setState(() => _receipt = matching);
+        if (matching != null) _openReceipt(matching);
+      }
+    } catch (_) {
+      // Payment is confirmed by the payment endpoint. Receipt generation may still be processing.
+    } finally {
+      if (mounted) setState(() => _checkingReceipt = false);
+    }
+  }
+
+  void _openReceipt(Receipt receipt) {
+    if (!mounted || _openingReceipt) return;
+    _openingReceipt = true;
+    _receiptPollTimer?.cancel();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => ReceiptDetailsScreen(
+            receiptId: receipt.id,
+            initialReceipt: receipt,
+          ),
+        ),
+      );
+    });
   }
 
   @override
@@ -97,10 +151,14 @@ class _PaymentStatusScreenState extends State<PaymentStatusScreen> {
         ? Colors.green
         : failed
         ? Colors.redAccent
-        : const Color(0xFF10B981);
+        : authGreen;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Payment status')),
+      appBar: AppBar(
+        backgroundColor: authBackground,
+        foregroundColor: authNavy,
+        title: const Text('Payment status'),
+      ),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -144,11 +202,18 @@ class _PaymentStatusScreenState extends State<PaymentStatusScreen> {
                       : const Icon(Icons.refresh),
                   label: const Text('Check now'),
                 )
-              else
+              else if (!successful)
                 FilledButton(
                   onPressed: () => Navigator.of(context).pop(),
                   child: const Text('Back to cart'),
                 ),
+              if (successful && _receipt == null) ...[
+                  Text(
+                    _checkingReceipt
+                        ? 'Preparing your receipt…'
+                        : 'Your receipt is being prepared.',
+                  ),
+              ],
             ],
           ),
         ),
