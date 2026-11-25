@@ -1,32 +1,35 @@
-import 'package:flutter/material.dart';
+﻿import 'package:mtongamart/core/network/api_client.dart';
 import 'package:mtongamart/models/category.dart';
 import 'package:mtongamart/models/product.dart';
-import 'package:http/http.dart' as http;
-import 'dart:convert';
 
 class CategoryApi {
-  Future<List<Category>> getCategories() async {
-    final response = await http.get(
-      Uri.parse('http://192.168.1.219:3000/bule'),
-    );
+  final ApiClient _apiClient;
 
-    if (response.statusCode != 200) {
-      throw Exception('Failed to load catergories');
+  CategoryApi({ApiClient? apiClient}) : _apiClient = apiClient ?? ApiClient();
+
+  Future<List<Category>> getCategories() async {
+    final response = await _apiClient.get('/bule', requiresAuth: false);
+    if (response is! List) {
+      throw const FormatException('Category response is invalid.');
     }
-    final data = jsonDecode(response.body);
-    final categories = (data as List).map((json) => Category.fromJson(json)).toList();
-    return categories;
+    return response
+        .whereType<Map>()
+        .map((json) => Category.fromJson(Map<String, dynamic>.from(json)))
+        .toList();
   }
 
-  Future<List<Product>> getProductsByCategory(int categoryId) async {
-    final response = await http.get(
-      Uri.parse('http://192.168.1.219:3000/products/single/$categoryId'),
+  Future<List<Product>> getProductsByCategory(String categoryId) async {
+    final response = await _apiClient.get(
+      '/products/single/$categoryId',
+      requiresAuth: false,
     );
-    if (response.statusCode != 200) {
-      throw Exception('Failed to load products');
+    if (response is! List) {
+      throw const FormatException('Product response is invalid.');
     }
-    final data = jsonDecode(response.body);
-    final products = (data as List).map((json) => Product.fromJson(json)).toList();
-    return products;
+    return response
+        .whereType<Map>()
+        .map((json) => Product.fromJson(Map<String, dynamic>.from(json)))
+        .toList();
   }
 }
+
