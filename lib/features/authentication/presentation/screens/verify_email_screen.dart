@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../core/network/api_exceptions.dart';
 import '../../data/services/auth_api_service.dart';
 import '../widgets/auth_button.dart';
-import '../widgets/auth_text_field.dart';
 import 'login_screen.dart';
 
 class VerifyEmailScreen extends StatefulWidget {
@@ -21,7 +20,6 @@ class VerifyEmailScreen extends StatefulWidget {
 }
 
 class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
-  final _tokenController = TextEditingController();
   final _authApiService = AuthApiService();
 
   bool _isVerifying = false;
@@ -35,14 +33,12 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
   void initState() {
     super.initState();
     if (widget.initialToken != null && widget.initialToken!.isNotEmpty) {
-      _tokenController.text = widget.initialToken!;
       _handleVerifyToken(widget.initialToken!);
     }
   }
 
   @override
   void dispose() {
-    _tokenController.dispose();
     _cooldownTimer?.cancel();
     super.dispose();
   }
@@ -254,7 +250,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          "Click the link in the email, or copy the token from your email link to verify below.",
+                          "Click the verification link in your email to verify your account.",
                           style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
                         ),
                       ),
@@ -263,21 +259,11 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                 ),
                 const SizedBox(height: 24),
 
-                // Manual Token Input Option
-                AuthTextField(
-                  label: "Verification Token (Optional)",
-                  hintText: "Paste token from email link",
-                  controller: _tokenController,
-                  prefixIcon: Icons.vpn_key_outlined,
-                ),
-                const SizedBox(height: 16),
-
-                AuthButton(
-                  text: "Verify Account",
-                  isLoading: _isVerifying,
-                  onPressed: () => _handleVerifyToken(_tokenController.text),
-                ),
-                const SizedBox(height: 24),
+                if (_isVerifying) ...[
+                  const SizedBox(height: 16),
+                  const CircularProgressIndicator(),
+                  const SizedBox(height: 24),
+                ],
 
                 // Resend Button with Cooldown Timer
                 Row(
