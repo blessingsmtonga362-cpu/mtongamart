@@ -5,7 +5,7 @@
     'API_BASE_URL',
     defaultValue: 'https://mtongamart-api.onrender.com',
   );
-  static const Duration timeout = Duration(seconds: 15);
+  static const Duration timeout = Duration(seconds: 120);
 
   static String mediaUrl(String value) {
     final uri = Uri.tryParse(value);
