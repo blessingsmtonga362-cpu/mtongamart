@@ -1,25 +1,19 @@
-
-import 'dart:convert';
-import 'package:http/http.dart' as http;
+﻿import 'package:mtongamart/core/network/api_client.dart';
 import 'package:mtongamart/models/product.dart';
-import 'package:http/http.dart' as http;
 
 class ProductService {
-   Future<List<Product>> getProducts() async{
-    final response = await http.get(
-      Uri.parse('http://192.168.1.219:3000/products'),
-    );
-    if(response.statusCode != 200){
-      throw Exception("Failed to load products but it connected to the server");
+  final ApiClient _apiClient;
+
+  ProductService({ApiClient? apiClient}) : _apiClient = apiClient ?? ApiClient();
+
+  Future<List<Product>> getProducts() async {
+    final response = await _apiClient.get('/products', requiresAuth: false);
+    if (response is! List) {
+      throw const FormatException('Product response is invalid.');
     }
-    final data=jsonDecode(response.body);
-    final products = (data as List).map((json) => Product.fromJson(json)).toList();
-    return products;
+    return response
+        .whereType<Map>()
+        .map((json) => Product.fromJson(Map<String, dynamic>.from(json)))
+        .toList();
   }
-
-
-
-
-
-
 }
