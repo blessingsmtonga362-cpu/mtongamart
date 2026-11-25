@@ -1,21 +1,15 @@
-import 'package:flutter/material.dart';
+﻿import 'package:mtongamart/core/config/api_config.dart';
+
 class Category {
   final String image;
   final String name;
-  final int id;
+  final String id;
 
-  Category({
-    required this.image,
-    required this.name,
-    required this.id
-});
+  Category({required this.image, required this.name, required this.id});
 
-  factory Category.fromJson(Map<String, dynamic> json) {
-    return Category(
-      image: json['image'] ?? '',
-      name: json['name'] ?? 'No Name',
-      id: json['id'] ,
-    );
-  }
+  factory Category.fromJson(Map<String, dynamic> json) => Category(
+    image: ApiConfig.mediaUrl((json['image'] ?? '').toString()),
+    name: (json['name'] ?? 'No Name').toString(),
+    id: (json['id'] ?? '').toString(),
+  );
 }
-
