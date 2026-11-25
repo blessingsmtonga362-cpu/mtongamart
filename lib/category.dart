@@ -3,6 +3,8 @@ import 'cards/category_card.dart';
 import 'models/category.dart';
 import 'product.dart';
 import 'service/category_api.dart';
+import 'theme/app_theme.dart';
+import 'features/authentication/presentation/widgets/mtonga_mart_logo.dart';
 
 class CategoryScreen extends StatefulWidget {
   const CategoryScreen({super.key});
@@ -21,6 +23,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
     super.initState();
     loadCategories();
   }
+
   Future<void> loadCategories() async {
     try {
       final result = await categoryService.getCategories();
@@ -30,7 +33,6 @@ class _CategoryScreenState extends State<CategoryScreen> {
       });
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
-
         SnackBar(
           content: Text("Failed to load categories: $e"),
           backgroundColor: Colors.red,
@@ -39,18 +41,12 @@ class _CategoryScreenState extends State<CategoryScreen> {
         ),
       );
     }
-
-
   }
 
   @override
   Widget build(BuildContext context) {
     if (isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(
-          color: Color(0xFF10B981),
-        ),
-      );
+      return const Center(child: CircularProgressIndicator(color: authGreen));
     }
 
     if (categories.isEmpty) {
@@ -58,11 +54,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
-              Icons.grid_view_outlined,
-              size: 60,
-              color: Colors.grey,
-            ),
+            const Icon(Icons.grid_view_outlined, size: 60, color: Colors.grey),
             const SizedBox(height: 10),
             const Text(
               "No categories available",
@@ -74,7 +66,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
               icon: const Icon(Icons.refresh),
               label: const Text("Retry"),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF10B981),
+                backgroundColor: authNavy,
                 foregroundColor: Colors.white,
               ),
             ),
@@ -85,7 +77,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
 
     return SingleChildScrollView(
       child: Padding(
-        padding: const EdgeInsets.only(left: 15, top: 15, right: 10, bottom: 10),
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -98,18 +90,16 @@ class _CategoryScreenState extends State<CategoryScreen> {
                     const Text(
                       "Shop by Category",
                       style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 28,
-                        color: Color(0xFF0F172A),
+                        fontWeight: FontWeight.w800,
+                        fontSize: 30,
+                        letterSpacing: -.5,
+                        color: authNavy,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       "Find exactly what you're looking for.",
-                      style: TextStyle(
-                        color: Colors.grey.shade600,
-                        fontSize: 15,
-                      ),
+                      style: TextStyle(color: AppTheme.mutedInk, fontSize: 15),
                     ),
                   ],
                 ),
@@ -131,10 +121,12 @@ class _CategoryScreenState extends State<CategoryScreen> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) =>ProductScreen(categoryId:categories[0].id,
-                      categoryName: categories[0].name,)
+                      builder: (context) => ProductScreen(
+                        categoryId: categories[0].id,
+                        categoryName: categories[0].name,
+                      ),
                     ),
-                  ); 
+                  );
                 },
               ),
             ),
@@ -165,7 +157,6 @@ class _CategoryScreenState extends State<CategoryScreen> {
                           builder: (context) => ProductScreen(
                             categoryId: category.id,
                             categoryName: category.name,
-
                           ),
                         ),
                       );
