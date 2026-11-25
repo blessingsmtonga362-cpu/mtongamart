@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'features/authentication/presentation/providers/auth_provider.dart';
 import 'landingscreen.dart';
+import 'theme/app_theme.dart';
+import 'features/authentication/presentation/widgets/mtonga_mart_logo.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -25,25 +27,17 @@ class _HomeState extends State<Home> {
         if (_authProvider.isInitializing) {
           return MaterialApp(
             debugShowCheckedModeBanner: false,
+            theme: AppTheme.light,
             home: Scaffold(
-              backgroundColor: const Color(0xFFF8FAFC),
+              backgroundColor: authBackground,
               body: Center(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Image.asset(
-                      'assets/images/logo2.png',
-                      width: 140,
-                      height: 90,
-                      errorBuilder: (context, error, stackTrace) => const Icon(
-                        Icons.shopping_bag_outlined,
-                        size: 60,
-                        color: Color(0xFF10B981),
-                      ),
-                    ),
+                    const MtongaMartLogo(iconSize: 64, fontSize: 30),
                     const SizedBox(height: 20),
                     const CircularProgressIndicator(
-                      color: Color(0xFF10B981),
+                      color: authGreen,
                     ),
                   ],
                 ),
@@ -52,8 +46,9 @@ class _HomeState extends State<Home> {
           );
         }
 
-        return const MaterialApp(
+        return MaterialApp(
           debugShowCheckedModeBanner: false,
+          theme: AppTheme.light,
           home: Landingscreen(),
         );
       },
