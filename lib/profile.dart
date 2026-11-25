@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'theme/app_theme.dart';
 import 'features/authentication/presentation/providers/auth_provider.dart';
 import 'features/authentication/presentation/screens/forgot_password_screen.dart';
 import 'features/authentication/presentation/screens/login_screen.dart';
 import 'features/authentication/presentation/screens/verify_email_screen.dart';
+import 'features/receipts/presentation/screens/receipt_history_screen.dart';
+import 'features/authentication/presentation/widgets/mtonga_mart_logo.dart';
 
 class Profile extends StatefulWidget {
   const Profile({super.key});
@@ -89,10 +92,7 @@ class _ProfileState extends State<Profile> {
                   Text(
                     "Sign in to view your profile, manage account settings, and track your orders.",
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.grey.shade600,
-                    ),
+                    style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
                   ),
                   const SizedBox(height: 24),
                   SizedBox(
@@ -108,7 +108,7 @@ class _ProfileState extends State<Profile> {
                         );
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF10B981),
+                        backgroundColor: authNavy,
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -130,53 +130,94 @@ class _ProfileState extends State<Profile> {
         }
 
         return SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              const Text(
+                'Profile',
+                style: TextStyle(
+                  fontSize: 30,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -.8,
+                  color: AppTheme.ink,
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Manage your account and orders.',
+                style: TextStyle(fontSize: 15, color: AppTheme.mutedInk),
+              ),
               // =========================
               // PROFILE HEADER
               // =========================
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 20),
+                margin: const EdgeInsets.only(top: 14),
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: const [AppTheme.cardShadow],
+                ),
                 child: Column(
                   children: [
-                    Stack(
+                    Row(
                       children: [
-                        CircleAvatar(
-                          radius: 50,
-                          backgroundColor: const Color(0xFFECFDF5),
+                        Container(
+                          width: 64,
+                          height: 64,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: AppTheme.ink,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
                           child: Text(
-                            user.name.isNotEmpty
-                                ? user.name[0].toUpperCase()
-                                : 'U',
+                            user.name.trim().isEmpty
+                                ? 'U'
+                                : user.name
+                                      .trim()
+                                      .split(RegExp(r'\s+'))
+                                      .take(2)
+                                      .map((part) => part[0].toUpperCase())
+                                      .join(),
                             style: const TextStyle(
-                              fontSize: 36,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF10B981),
+                              color: Colors.white,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
                             ),
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                user.name,
+                                style: const TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppTheme.ink,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              Text(
+                                user.email,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  color: AppTheme.mutedInk,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 14),
-                    Text(
-                      user.name,
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF0F172A),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      user.email,
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.grey.shade600,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
 
                     // Verification Status Badge
                     Container(
@@ -186,12 +227,12 @@ class _ProfileState extends State<Profile> {
                       ),
                       decoration: BoxDecoration(
                         color: user.isEmailVerified
-                            ? const Color(0xFFECFDF5)
+                            ? const Color(0xFFE5F2EC)
                             : const Color(0xFFFFFBEB),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
                           color: user.isEmailVerified
-                              ? const Color(0xFF10B981)
+                              ? authGreen
                               : Colors.amber,
                         ),
                       ),
@@ -204,7 +245,7 @@ class _ProfileState extends State<Profile> {
                                 : Icons.warning_amber_rounded,
                             size: 16,
                             color: user.isEmailVerified
-                                ? const Color(0xFF10B981)
+                                ? authGreen
                                 : Colors.amber.shade800,
                           ),
                           const SizedBox(width: 6),
@@ -227,9 +268,8 @@ class _ProfileState extends State<Profile> {
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
-                                    builder: (context) => VerifyEmailScreen(
-                                      email: user.email,
-                                    ),
+                                    builder: (context) =>
+                                        VerifyEmailScreen(email: user.email),
                                   ),
                                 );
                               },
@@ -238,7 +278,7 @@ class _ProfileState extends State<Profile> {
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.bold,
-                                  color: Color(0xFF10B981),
+                                  color: authGreen,
                                   decoration: TextDecoration.underline,
                                 ),
                               ),
@@ -261,10 +301,8 @@ class _ProfileState extends State<Profile> {
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: Colors.grey.shade200,
-                  ),
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: AppTheme.line),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withOpacity(0.04),
@@ -282,7 +320,7 @@ class _ProfileState extends State<Profile> {
                           height: 42,
                           width: 42,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFECFDF5),
+                            color: const Color(0xFFE5F2EC),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: const Icon(
@@ -348,12 +386,25 @@ class _ProfileState extends State<Profile> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: Colors.grey.shade200,
-                  ),
+                  border: Border.all(color: Colors.grey.shade200),
                 ),
                 child: Column(
                   children: [
+                    _accountOption(
+                      icon: Icons.receipt_long_outlined,
+                      title: "My Receipts",
+                      subtitle: "View and download receipts for paid orders",
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => Theme(
+                            data: AppTheme.receiptLight,
+                            child: const ReceiptHistoryScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Divider(height: 1, color: Colors.grey.shade200),
                     _accountOption(
                       icon: Icons.lock_reset_outlined,
                       title: "Reset Password",
@@ -367,18 +418,17 @@ class _ProfileState extends State<Profile> {
                         );
                       },
                     ),
-                    Divider(height: 1, color: Colors.grey.shade200),
-                    _accountOption(
-                      icon: Icons.logout,
-                      title: "Sign Out",
-                      subtitle: "Invalidate tokens and exit account",
-                      onTap: _handleLogout,
-                      isDestructive: true,
-                    ),
                   ],
                 ),
               ),
-
+              const SizedBox(height: 18),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed: _handleLogout,
+                  child: const Text('Sign out'),
+                ),
+              ),
               const SizedBox(height: 30),
             ],
           ),
@@ -447,9 +497,7 @@ class _ProfileState extends State<Profile> {
         height: 40,
         width: 40,
         decoration: BoxDecoration(
-          color: isDestructive
-              ? const Color(0xFFFEF2F2)
-              : Colors.grey.shade100,
+          color: isDestructive ? const Color(0xFFFEF2F2) : Colors.grey.shade100,
           borderRadius: BorderRadius.circular(10),
         ),
         child: Icon(
