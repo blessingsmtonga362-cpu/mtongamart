@@ -5,6 +5,7 @@ import '../providers/auth_provider.dart';
 import '../widgets/auth_button.dart';
 import '../widgets/auth_text_field.dart';
 import '../widgets/password_field.dart';
+import '../widgets/mtonga_mart_logo.dart';
 import 'forgot_password_screen.dart';
 import 'signup_screen.dart';
 import 'verify_email_screen.dart';
@@ -124,15 +125,10 @@ class _LoginScreenState extends State<LoginScreen> {
     final authProvider = AuthProvider();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        foregroundColor: const Color(0xFF0F172A),
-      ),
+      backgroundColor: const Color(0xFFF1F3F1),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
           child: Form(
             key: _formKey,
             child: Column(
@@ -141,50 +137,32 @@ class _LoginScreenState extends State<LoginScreen> {
                 // Header Logo / Branding
                 Row(
                   children: [
-                    Container(
-                      height: 44,
-                      width: 44,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFECFDF5),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(
-                        Icons.shopping_bag_outlined,
-                        color: Color(0xFF10B981),
-                        size: 26,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    const Text(
-                      "MtongaMart",
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF0F172A),
-                        letterSpacing: 0.3,
-                      ),
-                    ),
+                    const MtongaMartLogo(iconSize: 36, fontSize: 20),
                   ],
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: 34),
 
                 const Text(
-                  "Welcome Back",
+                  "Welcome back",
                   style: TextStyle(
-                    fontSize: 28,
+                    fontSize: 30,
                     fontWeight: FontWeight.bold,
                     color: Color(0xFF0F172A),
                   ),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  "Sign in to access your orders, cart, and account",
+                const SizedBox(height: 4),
+                const Text(
+                  "Sign in to continue shopping.",
                   style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.grey.shade600,
+                    fontSize: 15,
+                    color: Color(0xFF64748B),
                   ),
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: 22),
+                Container(
+                  padding: const EdgeInsets.all(22),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), boxShadow: const [BoxShadow(color: Color(0x120D2748), blurRadius: 28, offset: Offset(0, 12))]),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
                 // Email Input
                 AuthTextField(
@@ -204,7 +182,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     return null;
                   },
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 14),
 
                 // Password Input
                 PasswordField(
@@ -218,40 +196,12 @@ class _LoginScreenState extends State<LoginScreen> {
                     return null;
                   },
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 4),
 
                 // Remember Email & Forgot Password Row
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    Row(
-                      children: [
-                        SizedBox(
-                          height: 24,
-                          width: 24,
-                          child: Checkbox(
-                            value: _rememberEmail,
-                            activeColor: const Color(0xFF10B981),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            onChanged: (value) {
-                              setState(() {
-                                _rememberEmail = value ?? false;
-                              });
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          "Remember email",
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: Colors.grey.shade700,
-                          ),
-                        ),
-                      ],
-                    ),
                     GestureDetector(
                       onTap: () {
                         Navigator.push(
@@ -266,28 +216,32 @@ class _LoginScreenState extends State<LoginScreen> {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF10B981),
+                        color: Color(0xFF0D2748),
                         ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: 16),
 
                 // Sign In Button
                 AuthButton(
                   text: "Sign In",
+                  backgroundColor: const Color(0xFF0D2748),
                   isLoading: _isLoading,
                   onPressed: () => _handleLogin(authProvider),
                 ),
-                const SizedBox(height: 28),
+                const SizedBox(height: 18),
+                  ]),
+                ),
+                const SizedBox(height: 20),
 
                 // Sign Up Link
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      "Don't have an account? ",
+                      "New to MtongaMart? ",
                       style: TextStyle(
                         fontSize: 14,
                         color: Colors.grey.shade600,
@@ -303,11 +257,11 @@ class _LoginScreenState extends State<LoginScreen> {
                         );
                       },
                       child: const Text(
-                        "Sign Up",
+                        "Create account",
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF10B981),
+                          color: Color(0xFF0D2748),
                         ),
                       ),
                     ),
