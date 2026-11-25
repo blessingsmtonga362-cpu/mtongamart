@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'models/product.dart';
 import 'data/cart_data.dart';
 import 'service/cart_api.dart';
+import 'features/authentication/presentation/widgets/mtonga_mart_logo.dart';
 
 class ProductDetails extends StatefulWidget {
   final Product product;
@@ -19,10 +20,10 @@ class _ProductDetailsState extends State<ProductDetails> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: authBackground,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
+        backgroundColor: authBackground,
+        foregroundColor: authNavy,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new, size: 20),
