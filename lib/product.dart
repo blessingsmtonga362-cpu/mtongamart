@@ -1,16 +1,13 @@
 import 'package:flutter/material.dart';
 import 'cards/product_card.dart';
 import 'models/product.dart';
-import 'landing.dart';
-import 'category.dart';
-import 'cart.dart';
-import 'profile.dart';
-import 'service/api_service.dart';
 import 'service/category_api.dart';
+import 'product_details.dart';
+import 'theme/app_theme.dart';
 
 class ProductScreen extends StatefulWidget {
   final String categoryName;
-  final int categoryId;
+  final String categoryId;
 
   const ProductScreen({
     super.key,
@@ -25,43 +22,40 @@ class ProductScreen extends StatefulWidget {
 class _ProductScreenState extends State<ProductScreen> {
   final productService = CategoryApi();
 
-  List<Product>products =[];
+  List<Product> products = [];
   @override
   void initState() {
     super.initState();
     loadProducts();
   }
-  Future<void> loadProducts() async {
-   final result = await productService.getProductsByCategory((widget.categoryId));
-   setState(() {
-     products = result;
-   });
 
+  Future<void> loadProducts() async {
+    final result = await productService.getProductsByCategory(
+      (widget.categoryId),
+    );
+    setState(() {
+      products = result;
+    });
   }
 
-
   @override
-
-
-Widget build(BuildContext context) {
+  Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppTheme.paper,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
+        backgroundColor: AppTheme.paper,
+        foregroundColor: AppTheme.ink,
         elevation: 0,
+        scrolledUnderElevation: 0,
+        iconTheme: const IconThemeData(color: AppTheme.ink),
         titleSpacing: 0, // Better alignment with back button
         title: Text(
           widget.categoryName,
-          style: const TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 0.3,
-          ),
+          style: Theme.of(context).textTheme.titleLarge,
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(10),
+        padding: const EdgeInsets.all(16),
         child: Column(
           children: [
             GridView.builder(
@@ -70,13 +64,26 @@ Widget build(BuildContext context) {
               itemCount: products.length,
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
-                crossAxisSpacing: 10,
-                mainAxisSpacing: 10,
-                childAspectRatio: 0.55,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 16,
+                childAspectRatio: 0.57,
               ),
               itemBuilder: (context, index) {
                 final product = products[index];
-                return ProductCard(product: product);
+                return ProductCard(
+                  name: product.name,
+                  imageUrl: product.image,
+                  price: 'MWK ${product.price.toStringAsFixed(0)}',
+                  rating: product.rating,
+                  reviewCount: product.reviews,
+                  onAdd: () async => addProductToCart(context, product),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => ProductDetails(product: product),
+                    ),
+                  ),
+                );
               },
             ),
           ],
