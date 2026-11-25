@@ -4,6 +4,7 @@ import '../providers/auth_provider.dart';
 import '../widgets/auth_button.dart';
 import '../widgets/auth_text_field.dart';
 import '../widgets/password_field.dart';
+import '../widgets/mtonga_mart_logo.dart';
 import 'verify_email_screen.dart';
 
 class SignupScreen extends StatefulWidget {
@@ -101,15 +102,10 @@ class _SignupScreenState extends State<SignupScreen> {
     final authProvider = AuthProvider();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        foregroundColor: const Color(0xFF0F172A),
-      ),
+      backgroundColor: const Color(0xFFF1F3F1),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
           child: Form(
             key: _formKey,
             child: Column(
@@ -118,50 +114,29 @@ class _SignupScreenState extends State<SignupScreen> {
                 // Header Logo / Branding
                 Row(
                   children: [
-                    Container(
-                      height: 44,
-                      width: 44,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFECFDF5),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(
-                        Icons.shopping_bag_outlined,
-                        color: Color(0xFF10B981),
-                        size: 26,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    const Text(
-                      "MtongaMart",
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF0F172A),
-                        letterSpacing: 0.3,
-                      ),
-                    ),
+                    const MtongaMartLogo(),
                   ],
                 ),
                 const SizedBox(height: 24),
 
                 const Text(
-                  "Create Account",
+                  "Create account",
                   style: TextStyle(
-                    fontSize: 28,
+                    fontSize: 36,
                     fontWeight: FontWeight.bold,
                     color: Color(0xFF0F172A),
                   ),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  "Sign up to start shopping on MtongaMart",
+                  "Fresh groceries, delivered to your door.",
                   style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.grey.shade600,
+                    fontSize: 17,
+                    color: Color(0xFF64748B),
                   ),
                 ),
-                const SizedBox(height: 28),
+                const SizedBox(height: 24),
+                Container(padding: const EdgeInsets.fromLTRB(22, 24, 22, 24), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24), boxShadow: const [BoxShadow(color: Color(0x120D2748), blurRadius: 28, offset: Offset(0, 12))]), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
                 // Name Input
                 AuthTextField(
@@ -179,7 +154,7 @@ class _SignupScreenState extends State<SignupScreen> {
                     return null;
                   },
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
 
                 // Email Input
                 AuthTextField(
@@ -199,7 +174,7 @@ class _SignupScreenState extends State<SignupScreen> {
                     return null;
                   },
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
 
                 // Password Input with Strength Meter
                 PasswordField(
@@ -217,7 +192,7 @@ class _SignupScreenState extends State<SignupScreen> {
                     return null;
                   },
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
 
                 // Confirm Password Input
                 PasswordField(
@@ -234,7 +209,7 @@ class _SignupScreenState extends State<SignupScreen> {
                     return null;
                   },
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
 
                 // Terms and Conditions Checkbox
                 Row(
@@ -267,14 +242,16 @@ class _SignupScreenState extends State<SignupScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 28),
+                const SizedBox(height: 24),
 
                 // Submit Button
                 AuthButton(
                   text: "Create Account",
+                  backgroundColor: const Color(0xFF0D2748),
                   isLoading: _isLoading,
                   onPressed: () => _handleSignup(authProvider),
                 ),
+                ])),
                 const SizedBox(height: 24),
 
                 // Sign In Link
@@ -293,11 +270,11 @@ class _SignupScreenState extends State<SignupScreen> {
                         Navigator.pop(context);
                       },
                       child: const Text(
-                        "Sign In",
+                        "Sign in",
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF10B981),
+                          color: Color(0xFF0D2748),
                         ),
                       ),
                     ),
