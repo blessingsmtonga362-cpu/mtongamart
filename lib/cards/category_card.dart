@@ -1,21 +1,18 @@
 import 'package:flutter/material.dart';
 import '../models/category.dart';
+import '../theme/app_theme.dart';
 
 class CategoryCard extends StatelessWidget {
   final Category category;
   final VoidCallback onTap;
 
-  const CategoryCard({
-    super.key,
-    required this.category,
-    required this.onTap,
-  });
+  const CategoryCard({super.key, required this.category, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     return Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(24),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -30,11 +27,11 @@ class CategoryCard extends StatelessWidget {
                       width: double.infinity,
                       errorBuilder: (context, error, stackTrace) {
                         return Container(
-                          color: Colors.grey.shade300,
+                          color: AppTheme.imagePlaceholder,
                           child: const Icon(
                             Icons.broken_image,
                             size: 40,
-                            color: Colors.grey,
+                            color: AppTheme.mutedInk,
                           ),
                         );
                       },
@@ -45,11 +42,11 @@ class CategoryCard extends StatelessWidget {
                       width: double.infinity,
                       errorBuilder: (context, error, stackTrace) {
                         return Container(
-                          color: Colors.grey.shade300,
+                          color: AppTheme.imagePlaceholder,
                           child: const Icon(
                             Icons.category,
                             size: 40,
-                            color: Colors.grey,
+                            color: AppTheme.mutedInk,
                           ),
                         );
                       },
