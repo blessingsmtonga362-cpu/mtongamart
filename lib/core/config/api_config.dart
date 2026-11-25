@@ -1,6 +1,23 @@
-class ApiConfig {
-  static const String baseUrl = 'http://192.168.1.219:3000';
+﻿class ApiConfig {
+  // Override per machine/device with --dart-define=API_BASE_URL=http://HOST_IP:3000.
+  // The default is this development machine's current Wi-Fi IPv4 address.
+  static const String baseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'https://mtongamart-api.onrender.com',
+  );
   static const Duration timeout = Duration(seconds: 15);
+
+  static String mediaUrl(String value) {
+    final uri = Uri.tryParse(value);
+    if (uri == null || value.isEmpty) return value;
+    if (uri.hasScheme) {
+      if (uri.path.startsWith('/uploads/')) {
+        return Uri.parse(baseUrl).resolve(uri.path).toString();
+      }
+      return value;
+    }
+    return Uri.parse(baseUrl).resolve(value).toString();
+  }
 
   // Auth endpoints
   static const String signup = '/auth/signup';
