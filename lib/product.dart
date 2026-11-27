@@ -132,6 +132,7 @@ class _ProductScreenState extends State<ProductScreen> {
                         price: 'MWK ${product.price.toStringAsFixed(0)}',
                         rating: product.rating,
                         reviewCount: product.reviews,
+                        subtitle: product.category,
                         onAdd: () async => addProductToCart(context, product),
                         onTap: () => Navigator.push(
                           context,
