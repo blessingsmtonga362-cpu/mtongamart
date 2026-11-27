@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
-
 import '../data/cart_data.dart';
 import '../models/product.dart';
 import '../service/cart_api.dart';
 import '../theme/app_theme.dart';
-
-const _imagePlaceholder = Color(0xFFEFF2F1);
+import '../widgets/store_widgets.dart';
 
 class ProductCard extends StatelessWidget {
   const ProductCard({
@@ -17,8 +15,8 @@ class ProductCard extends StatelessWidget {
     required this.reviewCount,
     required this.onAdd,
     required this.onTap,
+    this.subtitle,
   });
-
   final String name;
   final String imageUrl;
   final String price;
@@ -26,138 +24,80 @@ class ProductCard extends StatelessWidget {
   final int reviewCount;
   final VoidCallback onAdd;
   final VoidCallback onTap;
+  final String? subtitle;
 
   @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppTheme.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: AppTheme.divider),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AspectRatio(
-              aspectRatio: 4 / 3,
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(AppRadius.image),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: SizedBox(
+            width: double.infinity,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.image),
               child: Hero(
                 tag: name,
                 child: Image.network(
                   imageUrl,
                   fit: BoxFit.cover,
-                  alignment: Alignment.center,
                   loadingBuilder: (context, child, progress) => progress == null
                       ? child
-                      : const ColoredBox(color: _imagePlaceholder),
+                      : const ColoredBox(color: AppColors.tint),
                   errorBuilder: (context, error, stackTrace) =>
                       const ColoredBox(
-                        color: _imagePlaceholder,
+                        color: AppColors.tint,
                         child: Center(
                           child: Icon(
                             Icons.image_not_supported_outlined,
-                            color: AppTheme.mutedInk,
+                            color: AppColors.ink,
+                            size: 48,
                           ),
                         ),
                       ),
                 ),
               ),
             ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      height: 38,
-                      child: Text(
-                        name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppTheme.ink,
-                          fontSize: 14,
-                          height: 1.35,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.star_rounded,
-                          size: 16,
-                          color: AppTheme.coral,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          '${rating.toStringAsFixed(1)} ($reviewCount)',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AppTheme.mutedInk,
-                            fontSize: 12,
-                            height: 1.25,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      price,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppTheme.forest,
-                        fontSize: 16,
-                        height: 1.25,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const Spacer(),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 40,
-                      child: FilledButton.icon(
-                        onPressed: onAdd,
-                        icon: const Icon(
-                          Icons.shopping_cart_outlined,
-                          size: 18,
-                        ),
-                        label: const Text(
-                          'Add to cart',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        style: FilledButton.styleFrom(
-                          elevation: 0,
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          backgroundColor: AppTheme.ink,
-                          foregroundColor: Colors.white,
-                          shape: const StadiumBorder(),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
-      ),
-    );
-  }
+        const SizedBox(height: 8),
+        Text(
+          name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: AppColors.ink,
+            fontSize: 14.5,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        if (subtitle != null && subtitle!.isNotEmpty)
+          Text(
+            subtitle!,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: AppColors.muted, fontSize: 13),
+          ),
+        Text(
+          price,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: AppColors.green,
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            fontFeatures: [FontFeature.tabularFigures()],
+          ),
+        ),
+        const SizedBox(height: 6),
+        NavyButton(label: 'Add to cart', onPressed: onAdd),
+      ],
+    ),
+  );
 }
 
-/// Existing cart behavior shared by the Home and category product grids.
 Future<void> addProductToCart(BuildContext context, Product product) async {
   cart.addProduct(product);
   try {
@@ -166,7 +106,7 @@ Future<void> addProductToCart(BuildContext context, Product product) async {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('${product.name} added to cart!'),
-        backgroundColor: const Color(0xFF10B981),
+        backgroundColor: AppColors.green,
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 1),
       ),
@@ -176,7 +116,7 @@ Future<void> addProductToCart(BuildContext context, Product product) async {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('Failed to sync cart: $error'),
-        backgroundColor: Colors.red,
+        backgroundColor: AppColors.red,
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 2),
       ),
