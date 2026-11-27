@@ -1,6 +1,5 @@
 import '../../../../core/config/api_config.dart';
 import '../../../../core/network/api_client.dart';
-import '../models/auth_tokens.dart';
 import '../models/auth_user.dart';
 
 class AuthApiService {
@@ -103,21 +102,6 @@ class AuthApiService {
     );
 
     return response as Map<String, dynamic>;
-  }
-
-  /// POST /auth/refresh
-  Future<AuthTokens> refresh({
-    required String refreshToken,
-  }) async {
-    final response = await _apiClient.post(
-      ApiConfig.refresh,
-      body: {
-        'refreshToken': refreshToken,
-      },
-      requiresAuth: false,
-    );
-
-    return AuthTokens.fromJson(response as Map<String, dynamic>);
   }
 
   /// POST /auth/logout

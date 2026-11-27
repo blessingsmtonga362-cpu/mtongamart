@@ -39,14 +39,11 @@ class AuthProvider extends ChangeNotifier {
         try {
           _currentUser = await _repository.getCurrentUser();
         } catch (_) {
-          // If profile fetch fails, attempt token refresh
-          final refreshed = await _repository.refreshTokens();
-          if (refreshed != null) {
-            _currentUser = await _repository.getCurrentUser();
-          } else {
-            await _repository.logout();
-            _currentUser = null;
-          }
+          // ApiClient already refreshes and retries protected requests. Keep a
+          // cached profile through temporary network/server failures, but do
+          // not treat a rejected refresh token as an active session.
+          final refreshToken = await _repository.getRefreshToken();
+          _currentUser = refreshToken?.isNotEmpty == true ? cachedUser : null;
         }
       }
     } catch (_) {

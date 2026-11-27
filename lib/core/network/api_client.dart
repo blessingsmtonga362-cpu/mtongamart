@@ -7,14 +7,31 @@ import '../storage/secure_storage_service.dart';
 import 'api_exceptions.dart';
 
 class ApiClient {
+  static final ApiClient _shared = ApiClient._internal();
+
   final http.Client _client;
   final SecureStorageService _storageService;
   final String _baseUrl;
 
-  // Single-flight mutex for refreshing tokens to prevent race conditions
-  Completer<bool>? _refreshCompleter;
+  // All default API services share one client and one in-flight token refresh.
+  Future<bool>? _refreshFuture;
 
-  ApiClient({
+  factory ApiClient({
+    http.Client? client,
+    SecureStorageService? storageService,
+    String? baseUrl,
+  }) {
+    if (client == null && storageService == null && baseUrl == null) {
+      return _shared;
+    }
+    return ApiClient._internal(
+      client: client,
+      storageService: storageService,
+      baseUrl: baseUrl,
+    );
+  }
+
+  ApiClient._internal({
     http.Client? client,
     SecureStorageService? storageService,
     String? baseUrl,
@@ -280,51 +297,81 @@ class ApiClient {
   }
 
   Future<bool> _handleTokenRefresh() async {
-    // If a refresh operation is already in progress, wait for it to complete
-    if (_refreshCompleter != null && !_refreshCompleter!.isCompleted) {
-      return await _refreshCompleter!.future;
+    final activeRefresh = _refreshFuture;
+    if (activeRefresh != null) {
+      return activeRefresh;
     }
 
-    _refreshCompleter = Completer<bool>();
-
-    try {
-      final refreshToken = await _storageService.getRefreshToken();
-      if (refreshToken == null || refreshToken.isEmpty) {
-        await _storageService.clearAuthSession();
-        _refreshCompleter!.complete(false);
-        return false;
+    late final Future<bool> refreshFuture;
+    refreshFuture = _refreshTokens().whenComplete(() {
+      if (identical(_refreshFuture, refreshFuture)) {
+        _refreshFuture = null;
       }
+    });
+    _refreshFuture = refreshFuture;
+    return refreshFuture;
+  }
 
-      final uri = Uri.parse('$_baseUrl${ApiConfig.refresh}');
-      final response = await _client
+  Future<bool> _refreshTokens() async {
+    final refreshToken = await _storageService.getRefreshToken();
+    if (refreshToken == null || refreshToken.isEmpty) {
+      await _storageService.clearAuthSession();
+      return false;
+    }
+
+    final uri = Uri.parse('$_baseUrl${ApiConfig.refresh}');
+    late final http.Response response;
+    try {
+      response = await _client
           .post(
             uri,
             headers: {'Content-Type': 'application/json'},
             body: jsonEncode({'refreshToken': refreshToken}),
           )
           .timeout(ApiConfig.timeout);
+    } on SocketException catch (error) {
+      throw ApiException.fromNetworkError(error);
+    } on TimeoutException catch (error) {
+      throw ApiException.fromNetworkError(error);
+    } on http.ClientException catch (error) {
+      throw ApiException.fromNetworkError(error);
+    }
 
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final data = jsonDecode(response.body);
-        final newAccessToken = data['accessToken']?.toString();
-        final newRefreshToken = data['refreshToken']?.toString();
-
-        if (newAccessToken != null && newRefreshToken != null) {
-          await _storageService.saveAccessToken(newAccessToken);
-          await _storageService.saveRefreshToken(newRefreshToken);
-          _refreshCompleter!.complete(true);
-          return true;
-        }
-      }
-
-      // Refresh failed or token reuse detected -> wipe session
+    if (response.statusCode == 401) {
+      // A rejected refresh token is definitive; transient failures keep the
+      // current credentials so the user can retry when the service returns.
       await _storageService.clearAuthSession();
-      _refreshCompleter!.complete(false);
-      return false;
-    } catch (_) {
-      await _storageService.clearAuthSession();
-      _refreshCompleter!.complete(false);
       return false;
     }
+
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      throw ApiException.fromResponse(response);
+    }
+
+    late final dynamic data;
+    try {
+      data = jsonDecode(response.body);
+    } on FormatException {
+      throw ApiException(
+        message: 'The server returned an invalid token refresh response.',
+        statusCode: 502,
+      );
+    }
+
+    final newAccessToken = data is Map ? data['accessToken']?.toString() : null;
+    final newRefreshToken = data is Map ? data['refreshToken']?.toString() : null;
+    if (newAccessToken == null ||
+        newAccessToken.isEmpty ||
+        newRefreshToken == null ||
+        newRefreshToken.isEmpty) {
+      throw ApiException(
+        message: 'The server returned an invalid token refresh response.',
+        statusCode: 502,
+      );
+    }
+
+    await _storageService.saveAccessToken(newAccessToken);
+    await _storageService.saveRefreshToken(newRefreshToken);
+    return true;
   }
 }

@@ -59,18 +59,6 @@ class AuthRepository {
     return await _storageService.getRememberedEmail();
   }
 
-  Future<AuthTokens?> refreshTokens() async {
-    final refreshToken = await _storageService.getRefreshToken();
-    if (refreshToken == null || refreshToken.isEmpty) {
-      return null;
-    }
-
-    final tokens = await _apiService.refresh(refreshToken: refreshToken);
-    await _storageService.saveAccessToken(tokens.accessToken);
-    await _storageService.saveRefreshToken(tokens.refreshToken);
-    return tokens;
-  }
-
   Future<void> logout() async {
     try {
       final refreshToken = await _storageService.getRefreshToken();

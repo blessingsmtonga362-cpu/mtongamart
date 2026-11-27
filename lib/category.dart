@@ -5,6 +5,7 @@ import 'product.dart';
 import 'service/category_api.dart';
 import 'theme/app_theme.dart';
 import 'features/authentication/presentation/widgets/mtonga_mart_logo.dart';
+import 'widgets/loading_skeletons.dart';
 
 class CategoryScreen extends StatefulWidget {
   const CategoryScreen({super.key});
@@ -25,13 +26,17 @@ class _CategoryScreenState extends State<CategoryScreen> {
   }
 
   Future<void> loadCategories() async {
+    setState(() => isLoading = true);
     try {
       final result = await categoryService.getCategories();
+      if (!mounted) return;
       setState(() {
         categories = result;
         isLoading = false;
       });
     } catch (e) {
+      if (!mounted) return;
+      setState(() => isLoading = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text("Failed to load categories: $e"),
@@ -46,7 +51,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
   @override
   Widget build(BuildContext context) {
     if (isLoading) {
-      return const Center(child: CircularProgressIndicator(color: authGreen));
+      return const CategoryListSkeleton();
     }
 
     if (categories.isEmpty) {

@@ -9,6 +9,7 @@ import 'core/network/api_exceptions.dart';
 import 'theme/app_theme.dart';
 import 'features/authentication/presentation/widgets/mtonga_mart_logo.dart';
 import 'features/authentication/presentation/screens/login_screen.dart';
+import 'widgets/loading_skeletons.dart';
 
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -97,7 +98,7 @@ class _CartScreenState extends State<CartScreen> {
   @override
   Widget build(BuildContext context) {
     if (isLoading) {
-      return const Center(child: CircularProgressIndicator(color: authGreen));
+      return const SingleChildScrollView(child: CartScreenSkeleton());
     }
 
     if (errorMessage != null) {
