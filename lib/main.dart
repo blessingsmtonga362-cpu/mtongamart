@@ -28,6 +28,7 @@ class _HomeState extends State<Home> {
           return MaterialApp(
             debugShowCheckedModeBanner: false,
             theme: AppTheme.light,
+            themeMode: ThemeMode.light,
             home: Scaffold(
               backgroundColor: authBackground,
               body: Center(
@@ -36,9 +37,7 @@ class _HomeState extends State<Home> {
                   children: [
                     const MtongaMartLogo(iconSize: 64, fontSize: 30),
                     const SizedBox(height: 20),
-                    const CircularProgressIndicator(
-                      color: authGreen,
-                    ),
+                    const CircularProgressIndicator(color: authGreen),
                   ],
                 ),
               ),
@@ -49,6 +48,7 @@ class _HomeState extends State<Home> {
         return MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light,
+          themeMode: ThemeMode.light,
           home: Landingscreen(),
         );
       },
